@@ -1,0 +1,28 @@
+id: python-action-surface
+version: 0.1.0
+name: Python action surfaces
+stage: evidence
+implementation: python-ast-calls
+order: 20
+released: 2026-10-26
+summary: >
+  Parses Python files and records calls to functions that can change the world (run processes,
+  delete files, evaluate code). These are places where blast-radius containment (P04) should be
+  reviewed; a call is not itself a defect.
+changes: Initial version; values extracted unchanged from the v0.1 Python constants.
+config:
+  principle: P04
+  evidence_kind: potentially_consequential_action
+  description: "Call to {callee}; inspect permissions and control flow"
+  max_records: 120
+  excerpt_chars: 200
+  calls:
+    - subprocess.run
+    - subprocess.Popen
+    - subprocess.call
+    - os.system
+    - os.remove
+    - os.unlink
+    - shutil.rmtree
+    - eval
+    - exec

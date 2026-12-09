@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="Delphi"><title>Delphi</title>
+  <g fill="none" stroke="#0E1A2B" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M6 30 L20 16 L27 23 L34.4 16.2 M45.2 16.5 L58 30"/>
+  </g>
+  <g fill="none" stroke="#0E1A2B" stroke-width="3.5" stroke-linecap="square">
+    <path d="M8 34 H56 M8 55 H56"/>
+  </g>
+  <rect x="13" y="38" width="5" height="13" fill="#0E1A2B"/>
+  <rect x="29.5" y="38" width="5" height="13" fill="#0E1A2B"/>
+  <rect x="46" y="38" width="5" height="13" fill="#0E1A2B"/>
+  <circle cx="40" cy="11" r="5.4" fill="none" stroke="#1A9BE6" stroke-width="1.8"/>
+  <circle cx="40" cy="11" r="2.4" fill="#1A9BE6"/>
+</svg>

@@ -1,0 +1,66 @@
+# Source: The Elements of Trustworthy AI Systems, Cloudera, July 2026 draft.
+# The version is Delphi's initial operational transcription, NOT a ratified external standard.
+id: cloudera-applied-ai
+version: 1.0.0
+source: "The Elements of Trustworthy AI Systems — Cloudera's Ten Principles of Applied AI Engineering (July 2026 internal draft)"
+principles:
+  - id: P01
+    title: The Probabilistic Application Mandate
+    group: runtime_trust_loop
+    mandate: "The moment a model touches your application, the entire application is a probabilistic system, and you architect it as one."
+    review_question: "Where is the boundary between probabilistic and deterministic decisions, and what guards sit on it?"
+    recommendation: "Document model-to-code trust boundaries and explicit controls for uncertain outputs."
+  - id: P02
+    title: Deterministic Inference Integrity Mandate (DIIM)
+    group: runtime_trust_loop
+    mandate: "Every inference is evaluated and validated before it is allowed to propagate; no raw model output flows downstream unchecked."
+    review_question: "For each output, which rung of the validation ladder does it reach, and can you state it honestly to the customer?"
+    recommendation: "Show constrained generation, deterministic checks, probabilistic checks, or human escalation, and where they gate downstream actions."
+  - id: P03
+    title: The Degradation Matrix
+    group: runtime_trust_loop
+    mandate: "Every failure mode maps to a defined response before you ship; the system degrades on a plan, never by accident."
+    review_question: "Where is the Degradation Matrix, and has the business owner reviewed the fallback for each failure mode?"
+    recommendation: "Document failure modes, detection, cost asymmetry, fallback response, and emitted signal."
+  - id: P04
+    title: Blast-Radius Containment
+    group: runtime_trust_loop
+    mandate: "Design the boundary so a single wrong prediction cannot cascade; the area a bad inference can damage is a deliberate design choice."
+    review_question: "What is the worst thing a single wrong inference can do, and what made that boundary that size?"
+    recommendation: "Identify action privileges, approval gates, irreversible operations, and rollback mechanisms."
+  - id: P05
+    title: Zero-Trust Inputs
+    group: runtime_trust_loop
+    mandate: "Treat every input to the model as potentially hostile; DIIM guards the output, this guards the input."
+    review_question: "What stands between a hostile input and the model, and when were the gates last red teamed?"
+    recommendation: "Describe untrusted input handling, prompt injection defenses, provenance, and adversarial tests."
+  - id: P06
+    title: "End-to-End Lineage: Data, Model, and Inference"
+    group: lifecycle_improvement_loop
+    mandate: "Every output must be reconstructable: identify input, context, prompt, model version, and downstream action."
+    review_question: "Pick any output from last month: can you reconstruct what produced it in minutes, and replay it?"
+    recommendation: "Record request IDs, retrieval snapshots, model/prompt versions, validation results, and resulting actions."
+  - id: P07
+    title: The Feedback Loop Architecture
+    group: lifecycle_improvement_loop
+    mandate: "Every solution is built from day one to capture and use feedback."
+    review_question: "What signal tells you the system is degrading right now, and who is looking at it?"
+    recommendation: "Capture attributed corrections, outcomes, fallback trends, and drift with clear owners."
+  - id: P08
+    title: Temporal Thinking
+    group: engineering_discipline
+    mandate: "Balance how you solved a problem before with what is possible now, and architect for where capability is heading."
+    review_question: "Which components depreciate when the next model generation arrives, and which appreciate?"
+    recommendation: "Use decision records to explain model replaceability, reusable controls, and disposable scaffolding."
+  - id: P09
+    title: Cost and Latency as First-Class Constraints
+    group: engineering_discipline
+    mandate: "Inference cost and latency are architectural constraints from the start, not optimizations at the end."
+    review_question: "What does an inference cost, what is the latency budget per stage, and does the design fit the hardware envelope?"
+    recommendation: "Record representative latency, capacity budgets, and inference-cost measurements or intentional deferral."
+  - id: P10
+    title: Testing the Probabilistic System
+    group: engineering_discipline
+    mandate: "A probabilistic system requires a probabilistic test strategy; test that quality stays within defined bounds."
+    review_question: "What are the quality control limits, who agreed to them, and what runs when a model or prompt changes?"
+    recommendation: "Show representative evaluations, statistical quality limits, regression gates, and adversarial scenarios."

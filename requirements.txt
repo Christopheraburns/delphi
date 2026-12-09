@@ -1,0 +1,2 @@
+# Cloudera Workbench: pip install -r requirements.txt
+-e .

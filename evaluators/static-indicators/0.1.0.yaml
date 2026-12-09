@@ -1,0 +1,29 @@
+id: static-indicators
+version: 0.1.0
+name: Conservative static assessment
+stage: assessment
+implementation: static-thresholds
+order: 10
+released: 2026-10-26
+summary: >
+  Turns collected evidence into one cautious finding per principle without a model. It never
+  reports `supported`: with at least the configured number of distinct evidence kinds it reports
+  `partially_supported`, otherwise `insufficient_evidence`. Missing evidence is never a violation.
+changes: Initial version; thresholds and wording extracted unchanged from the v0.1 code.
+config:
+  partial_support_min_kinds: 2
+  action_kind: potentially_consequential_action   # counted separately, never towards kinds
+  max_evidence_ids: 30
+  confidence: low
+  rationale:
+    partial: >-
+      Multiple independent categories of source-level indicators were observed. This is
+      provisional; presence does not prove effective runtime behavior.
+    weak: >-
+      Source-level indicators were observed, but they do not establish whether the engineering
+      principle is effectively implemented.
+    none: >-
+      No matching source-level indicators were found within the inspected scope. Absence of a
+      match does not establish a violation.
+    actions_suffix: >-
+      Potentially consequential code actions warrant a permission-boundary review.

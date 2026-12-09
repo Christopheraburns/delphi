@@ -1,0 +1,98 @@
+id: regex-source-signals
+version: 0.1.0
+name: Configurable source signals
+stage: evidence
+implementation: regex-signals
+order: 10
+released: 2026-10-26
+summary: >
+  Scans every indexed text file line by line for configured regular expressions and records each
+  match as a candidate evidence record for one principle. Matches are discovery signals, not proof
+  that a control exists or works.
+changes: Initial version, moved unchanged from config/evaluator-bindings.yaml (bindings v0.1.0).
+config:
+  max_matches_per_signal: 12   # stops one noisy signal dominating a principle
+  max_line_length: 2000        # longer lines (minified/generated code) are skipped
+  excerpt_chars: 200
+  signals:
+    - id: probabilistic-client
+      principle: P01
+      kind: model_integration
+      regex: '(?i)\b(openai|anthropic|litellm|transformers|vllm|inference_service|chat[._]completions|llm\.invoke)\b'
+    - id: architecture-boundary
+      principle: P01
+      kind: architecture_documentation
+      regex: '(?i)\b(probabilistic|deterministic|trust.boundary|model.output)\b'
+      paths: ["*.md", "docs/**"]
+    - id: validation-signal
+      principle: P02
+      kind: output_validation
+      regex: '(?i)\b(model_validator|output_validator|validate_output|schema_validate|json_schema|pydantic|guardrails|response_format)\b'
+    - id: output-gate-signal
+      principle: P02
+      kind: output_gate
+      regex: '(?i)\b(reject_invalid|human.review|schema.enforced|validation.failed|verify_inference)\b'
+    - id: fallback-signal
+      principle: P03
+      kind: fallback
+      regex: '(?i)\b(fallback|degrad(?:e|ation)|circuit.breaker|backoff|retry|fail.closed)\b'
+    - id: degradation-documentation
+      principle: P03
+      kind: documented_matrix
+      regex: '(?i)\b(degradation.matrix|failure.mode|fallback.ladder)\b'
+    - id: approval-gate
+      principle: P04
+      kind: approval_gate
+      regex: '(?i)\b(require_approval|human_approval|approval_gate|read.only|least.privilege|dry.run)\b'
+    - id: reversible-actions
+      principle: P04
+      kind: reversibility
+      regex: '(?i)\b(rollback|reversible|transactional|staged.write|compensating.action)\b'
+    - id: injection-gate
+      principle: P05
+      kind: injection_defense
+      regex: '(?i)\b(prompt.injection|untrusted.input|sanitize_input|input_guard|jailbreak|allowlist)\b'
+    - id: provenance-gate
+      principle: P05
+      kind: source_provenance
+      regex: '(?i)\b(source_provenance|verify_source|trusted_sources|document.sanitiz)\b'
+    - id: tracing-signal
+      principle: P06
+      kind: tracing
+      regex: '(?i)\b(opentelemetry|langfuse|trace_id|request_id|inference_trace|model_version)\b'
+    - id: snapshot-signal
+      principle: P06
+      kind: replay
+      regex: '(?i)\b(replay|snapshot_id|prompt_version|retrieval_ids|lineage)\b'
+    - id: feedback-signal
+      principle: P07
+      kind: feedback
+      regex: '(?i)\b(user_feedback|human_feedback|correction_rate|feedback_event|ground.truth)\b'
+    - id: drift-signal
+      principle: P07
+      kind: drift_detection
+      regex: '(?i)\b(data_drift|concept_drift|drift_alert|fallback_rate|quality_monitor)\b'
+    - id: decision-record-signal
+      principle: P08
+      kind: architecture_decision
+      regex: '(?i)\b(architecture.decision|decision.record|model.agnostic|replaceable.model|adapter.pattern|temporal.thinking)\b'
+    - id: design-modularity
+      principle: P08
+      kind: replaceability
+      regex: '(?i)\b(model.provider|model.adapter|swappable|plug.in.architecture|scaffolding)\b'
+    - id: latency-signal
+      principle: P09
+      kind: latency_budget
+      regex: '(?i)\b(latency_budget|p95_latency|p99_latency|token_cost|tokens_per_second|gpu_seconds)\b'
+    - id: capacity-signal
+      principle: P09
+      kind: capacity
+      regex: '(?i)\b(capacity.plan|gpu.memory|throughput|concurrency.limit|benchmark|inference.cost)\b'
+    - id: eval-signal
+      principle: P10
+      kind: evaluation
+      regex: '(?i)\b(evaluation.dataset|eval_suite|evals/|deepeval|ragas|assert_metric|quality.threshold)\b'
+    - id: regression-signal
+      principle: P10
+      kind: regression_gate
+      regex: '(?i)\b(regression.test|adversarial.test|quality.control|control.limit|test_evals|evaluation_gate)\b'

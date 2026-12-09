@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block refresh %}{% endblock %}
+  <title>{% block title %}Delphi{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logos/delphi-mark-light.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/static/logos/delphi-logo-light.svg" alt="Delphi" height="40"></a>
+      <nav class="topnav"><a href="/evaluators">Evaluators</a><a href="/llm">LLM runs</a><a href="/logs">Logs</a><span class="topmeta">Engineering intelligence <span class="tag">v0.1</span></span></nav>
+    </header>
+    {% block content %}{% endblock %}
+    <footer>Evidence-backed assessments · Not a certification · The doctrine is versioned and evolving.</footer>
+  </main>
+</body>
+</html>

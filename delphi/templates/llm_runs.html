@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}LLM runs · Delphi{% endblock %}
+{% macro n(v) %}{{ '{:,}'.format(v) if v is not none else '—' }}{% endmacro %}
+{% block content %}
+<section class="reporttop">
+  <p class="eyebrow">LLM RUNS</p>
+  <h1>LLM runs</h1>
+  <p class="muted">Every review that used the model, with its cost, speed and outcome. Select two or more to compare them principle by principle. Runs of the same commit isolate differences in evaluator version or model.</p>
+</section>
+{% if runs %}
+<form method="get" action="/llm/compare">
+<div class="tablewrap"><table class="cfgtable calltable">
+  <thead><tr><th></th><th>Review</th><th>Commit</th><th>Evaluator · model</th><th title="accepted / rejected / errors">Calls</th><th>Changed</th><th>Prompt tok.</th><th>Completion tok.</th><th>Reasoning tok.</th><th>Model time</th><th>Median call</th></tr></thead>
+  <tbody>
+  {% for t in runs %}{% set u = t.report.llm_usage %}
+  <tr>
+    <td><input type="checkbox" name="ids" value="{{ t.review_id }}" aria-label="Compare {{ t.review_id[:8] }}"></td>
+    <td><a href="/reviews/{{ t.review_id }}/llm">{{ t.review_id[:8] }}</a><div class="muted small">{{ t.created_at[:16].replace('T', ' ') }}{% if t.report.rerun_of %} · re-run{% endif %}</div><div class="muted small break">{{ t.repository_url.split('/')[-2:]|join('/') }}</div></td>
+    <td><code class="inline">{{ t.report.revision[:8] }}</code></td>
+    <td>{{ u.evaluator }}<div class="muted small">{{ u.model }}</div></td>
+    <td>{{ u.accepted }} / {{ u.rejected }} / {{ u.errors }}</td>
+    <td>{{ u.changed_from_static }}</td>
+    <td>{{ n(u.prompt_tokens) }}</td><td>{{ n(u.completion_tokens) }}</td><td>{{ n(u.reasoning_tokens) }}</td>
+    <td>{{ '%.0f'|format(u.latency_ms_total / 1000) }}s</td><td>{{ '%.1f'|format(u.latency_ms_median / 1000) }}s</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<button type="submit">Compare selected <span aria-hidden="true">→</span></button>
+</form>
+<p class="muted small" style="margin:20px 0 40px">Calls: accepted / rejected (answered but failed validation) / errors (no usable response). Changed: accepted answers whose status differs from the static finding. Also available as JSON at <a href="/api/llm/runs">/api/llm/runs</a>.</p>
+{% else %}
+<p class="empty">No LLM-assisted reviews with recorded calls yet. Calls are recorded for reviews run with <code class="inline">DELPHI_LLM_ENABLED=true</code> from this version onwards.</p>
+{% endif %}
+{% endblock %}

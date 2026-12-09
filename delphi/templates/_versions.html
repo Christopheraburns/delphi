@@ -1,0 +1,14 @@
+{# Version picker. Expects: evaluators, llm_enabled; optional `selected` (id -> version) and
+   `explicit` (submit the version even when it is the latest, so a re-run stays pinned). #}
+<div class="versiongrid">
+  {% for e in evaluators %}
+  <label for="ev-{{ e.id }}">{{ e.name }}
+    {% if e.stage == 'refinement' and not llm_enabled %}<small>(LLM disabled; not run)</small>{% endif %}
+    <a class="small" href="/evaluators/{{ e.id }}" target="_blank" rel="noopener">details</a></label>
+  <select name="evaluator.{{ e.id }}" id="ev-{{ e.id }}">
+    {% for v in e.versions %}
+    <option value="{{ '' if loop.first and not explicit else v }}" {% if selected and selected.get(e.id) == v %}selected{% endif %}>v{{ v }}{% if loop.first %} (latest){% endif %}</option>
+    {% endfor %}
+  </select>
+  {% endfor %}
+</div>

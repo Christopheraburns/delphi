@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Evaluators · Delphi{% endblock %}
+{% block content %}
+<section class="reporttop">
+  <p class="eyebrow">EVALUATORS</p>
+  <h1>Evaluators</h1>
+  <p class="muted">Every review runs this pipeline. Each evaluator is versioned: a version's prompts, parameters and rules are fixed once published, and any version can be chosen when starting or re-running a review.</p>
+</section>
+{% set stage_names = {"evidence": "1 · Collect evidence", "assessment": "2 · Assess each principle", "refinement": "3 · Model review (optional)"} %}
+{% for stage in ["evidence", "assessment", "refinement"] %}
+<div class="sectionhead"><h2>{{ stage_names[stage] }}</h2>
+  {% if stage == "refinement" %}<span class="pill {{ 'state-completed' if llm_enabled else '' }}">{{ 'enabled' if llm_enabled else 'disabled' }}</span>{% endif %}
+</div>
+<div class="reviewlist">
+  {% for e in evaluators if e.latest.stage == stage %}
+  <a class="reviewrow evalrow" href="/evaluators/{{ e.latest.id }}">
+    <span class="evalmain">
+      <strong>{{ e.latest.name }}</strong> <span class="muted small">{{ e.latest.id }}</span>
+      <span class="muted small evalsummary">{{ e.latest.summary }}</span>
+    </span>
+    <span class="evalver"><span class="pill">v{{ e.latest.version }}</span>
+      {% if e.versions|length > 1 %}<span class="muted small">{{ e.versions|length }} versions</span>{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+<p class="muted small" style="margin:28px 0 40px">Definitions are files in <code class="inline">evaluators/&lt;id&gt;/&lt;version&gt;.yaml</code>. To change an evaluator, add a new version file rather than editing a published one; reviews record each definition's SHA-256 and flag in-place edits. Also available as JSON at <a href="/api/evaluators">/api/evaluators</a>.</p>
+{% endblock %}

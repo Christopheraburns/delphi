@@ -1,0 +1,21 @@
+id: python-evaluation-test-shapes
+version: 0.1.0
+name: Python evaluation test shapes
+stage: evidence
+implementation: python-ast-asserts
+order: 40
+released: 2026-10-26
+summary: >
+  Parses Python files whose path contains a test or eval term and records `assert` statements that
+  mention quality metrics. Comparisons (e.g. `score >= 0.9`) are recorded as evaluation bounds.
+  Candidates for Testing the Probabilistic System (P10).
+changes: Initial version; values extracted unchanged from the v0.1 Python constants.
+config:
+  principle: P10
+  path_terms: [test, eval]
+  metric_terms: [eval, metric, quality, accuracy, precision, recall, score, latency]
+  bound_kind: evaluation_bound_candidate
+  assertion_kind: evaluation_assertion_candidate
+  description: Evaluation-oriented assertion; confirm representative datasets and probabilistic control limits
+  max_records: 100
+  excerpt_chars: 200

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Compare LLM runs · Delphi{% endblock %}
+{% macro n(v) %}{{ '{:,}'.format(v) if v is not none else '—' }}{% endmacro %}
+{% block content %}
+<a class="back" href="/llm">← LLM runs</a>
+<section class="reporttop">
+  <p class="eyebrow">COMPARE LLM RUNS</p>
+  <h1>{{ runs|length }} runs</h1>
+</section>
+{% if not same_repo %}<p class="alert">These runs reviewed different repositories, so differences mostly reflect the code, not the evaluator or model.</p>
+{% elif not same_commit %}<p class="alert">These runs reviewed different commits of the same repository. For a like-for-like comparison, use <em>Re-run this review</em>, which keeps the commit fixed.</p>{% endif %}
+
+<div class="tablewrap"><table class="cfgtable comparetable">
+  <thead><tr><th></th>{% for r in runs %}<th><a href="/reviews/{{ r.ticket.review_id }}/llm">{{ r.ticket.review_id[:8] }}</a></th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><th>Commit</th>{% for r in runs %}<td><code class="inline">{{ r.ticket.report.revision[:8] }}</code></td>{% endfor %}</tr>
+    <tr><th>Evaluator</th>{% for r in runs %}<td>{{ r.usage.evaluator }}</td>{% endfor %}</tr>
+    <tr><th>Model</th>{% for r in runs %}<td>{{ r.usage.model }}</td>{% endfor %}</tr>
+    <tr><th>Calls accepted / rejected / errors</th>{% for r in runs %}<td>{{ r.usage.accepted }} / {{ r.usage.rejected }} / {{ r.usage.errors }}</td>{% endfor %}</tr>
+    <tr><th>Changed from static</th>{% for r in runs %}<td>{{ r.usage.changed_from_static }}</td>{% endfor %}</tr>
+    <tr><th>Prompt tokens</th>{% for r in runs %}<td>{{ n(r.usage.prompt_tokens) }}</td>{% endfor %}</tr>
+    <tr><th>Completion tokens</th>{% for r in runs %}<td>{{ n(r.usage.completion_tokens) }}</td>{% endfor %}</tr>
+    <tr><th>Reasoning tokens</th>{% for r in runs %}<td>{{ n(r.usage.reasoning_tokens) }}</td>{% endfor %}</tr>
+    <tr><th>Total tokens</th>{% for r in runs %}<td>{{ n(r.usage.total_tokens) }}</td>{% endfor %}</tr>
+    <tr><th>Model time total / median / max</th>{% for r in runs %}<td>{{ '%.0f'|format(r.usage.latency_ms_total / 1000) }}s / {{ '%.1f'|format(r.usage.latency_ms_median / 1000) }}s / {{ '%.1f'|format(r.usage.latency_ms_max / 1000) }}s</td>{% endfor %}</tr>
+  </tbody>
+</table></div>
+
+<div class="sectionhead"><h2>Findings by principle</h2><span class="muted">{{ disagreements|length }} of {{ principles|length }} differ</span></div>
+<div class="tablewrap"><table class="cfgtable comparetable">
+  <thead><tr><th>Principle</th>{% for r in runs %}<th>{{ r.ticket.review_id[:8] }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for p in principles %}
+  <tr class="{{ 'differs' if p.id in disagreements }}">
+    <th>{{ p.id }}<div class="muted small">{{ p.title }}</div></th>
+    {% for r in runs %}{% set c = r.calls.get(p.id) %}
+    <td>{% if c %}
+      <span class="pill">{{ (c.final_status or '—')|replace('_',' ') }}</span>
+      <div class="small">{{ c.outcome }}{% if c.confidence %} · {{ c.confidence }}{% endif %}{% if c.cited_evidence is not none %} · cites {{ c.cited_evidence }}{% endif %}</div>
+      <div class="muted small">{{ n(c.total_tokens) }} tok · {{ '%.1f'|format(c.latency_ms / 1000) }}s</div>
+    {% else %}<span class="muted">—</span>{% endif %}</td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="muted small" style="margin:20px 0 40px">Highlighted rows: runs reached different final statuses. Open a run to read each prompt, the model's reasoning and its raw answer.</p>
+{% endblock %}

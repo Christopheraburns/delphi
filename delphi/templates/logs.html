@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Logs · Delphi{% endblock %}
+{% block content %}
+<a class="back" href="{{ '/reviews/' ~ review if review else '/' }}">← {{ 'Review' if review else 'Reviews' }}</a>
+<section class="reporttop">
+  <p class="eyebrow">APPLICATION LOGS</p>
+  <h1>Logs{% if review %} <span class="shortid">{{ review[:8] }}</span>{% endif %}</h1>
+  <p class="muted">Messages from Delphi's review pipeline and model calls, newest first. Kept in the data directory across restarts; older entries rotate out.</p>
+</section>
+<form class="logfilter" method="get" action="/logs">
+  {% if review %}<input type="hidden" name="review" value="{{ review }}">{% endif %}
+  <label for="level">Minimum level</label>
+  <select name="level" id="level" onchange="this.form.submit()">
+    <option value="">All</option>
+    {% for name in levels %}<option value="{{ name }}" {% if name == level %}selected{% endif %}>{{ name|capitalize }}</option>{% endfor %}
+  </select>
+  {% if review %}<a href="/logs{{ '?level=' ~ level if level }}">Show all reviews</a>{% endif %}
+  <a href="/logs?{{ 'review=' ~ review ~ '&' if review }}level={{ level }}">Refresh</a>
+</form>
+{% if entries %}
+<div class="loglist">
+  {% for entry in entries %}
+  <div class="logrow">
+    <div class="logmeta">
+      <span class="pill level-{{ entry.level|lower }}">{{ entry.level|lower }}</span>
+      <time>{{ entry.time.replace('T', ' ').replace('+00:00', ' UTC') }}</time>
+      <span class="muted">{{ entry.logger }}</span>
+      {% if entry.review_id and not review %}<a href="/logs?review={{ entry.review_id }}">review {{ entry.review_id[:8] }}</a>{% endif %}
+    </div>
+    <div class="logmsg">{{ entry.message }}</div>
+    {% if entry.detail %}<details><summary class="small muted">Traceback</summary><code>{{ entry.detail }}</code></details>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}<p class="empty">No log entries{% if review %} for this review{% endif %}{% if level %} at {{ level|lower }} or above{% endif %}.</p>{% endif %}
+{% endblock %}

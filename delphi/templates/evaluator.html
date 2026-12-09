@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name }} v{{ d.version }} · Delphi{% endblock %}
+{% macro show(v) -%}
+{% if v is mapping %}<dl class="cfg">{% for k, x in v.items() %}<dt>{{ k }}</dt><dd>{{ show(x) }}</dd>{% endfor %}</dl>
+{%- elif v is string %}{% if v|length > 90 or '\n' in v %}<pre class="prompt">{{ v }}</pre>{% else %}<code class="inline">{{ v }}</code>{% endif %}
+{%- elif v is sequence %}{% if v and v[0] is mapping %}{% set cols = [] %}{% for row in v %}{% for k in row %}{% if k not in cols %}{{ cols.append(k) or '' }}{% endif %}{% endfor %}{% endfor %}
+<div class="tablewrap"><table class="cfgtable"><thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in v %}<tr>{% for c in cols %}<td>{% if c in row %}{% if row[c] is string %}<code class="inline">{{ row[c] }}</code>{% else %}{{ show(row[c]) }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{%- else %}<div class="chips">{% for x in v %}<span class="chip">{{ x }}</span>{% endfor %}</div>{% endif %}
+{%- else %}<code class="inline">{{ v }}</code>{% endif %}
+{%- endmacro %}
+{% block content %}
+<a class="back" href="/evaluators">← Evaluators</a>
+<section class="reporttop">
+  <p class="eyebrow">{{ d.stage|upper }} EVALUATOR</p>
+  <h1>{{ d.name }} <span class="shortid">v{{ d.version }}</span></h1>
+  <p class="muted">{{ d.summary }}</p>
+  <form class="logfilter" method="get" action="/evaluators/{{ d.id }}">
+    <label for="version">Version</label>
+    <select name="version" id="version" onchange="this.form.submit()">
+      {% for v in versions %}<option value="{{ v.version }}" {% if v.version == d.version %}selected{% endif %}>v{{ v.version }}{% if loop.first %} (latest){% endif %}{% if v.released %} · {{ v.released }}{% endif %}</option>{% endfor %}
+    </select>
+    {% if not is_latest %}<span class="pill state-running">older version</span>{% endif %}
+  </form>
+</section>
+
+<div class="facts">
+  <div><span>Evaluator ID</span><strong>{{ d.id }}</strong></div>
+  <div><span>Engine</span><strong>{{ d.implementation }}</strong></div>
+  <div><span>Released</span><strong>{{ d.released or '—' }}</strong></div>
+  <div><span>SHA-256</span><strong title="{{ d.digest }}">{{ d.digest[:16] }}…</strong></div>
+</div>
+
+{% if d.changes %}<section class="panel"><h2>What changed in v{{ d.version }}</h2><p>{{ d.changes }}</p></section>{% endif %}
+
+{% if runtime %}
+<section class="panel">
+  <h2>Deployment settings</h2>
+  <p class="muted">Set by the environment, not by the version, so they apply to every version of this evaluator.</p>
+  <dl class="cfg">
+    <dt>DELPHI_LLM_ENABLED</dt><dd><code class="inline">{{ runtime.enabled|lower }}</code></dd>
+    <dt>DELPHI_LLM_MODEL</dt><dd><code class="inline">{{ runtime.model or 'not set' }}</code></dd>
+    <dt>Endpoint host</dt><dd><code class="inline">{{ runtime.endpoint_host or 'not set' }}</code></dd>
+    <dt>DELPHI_LLM_TIMEOUT_SECONDS</dt><dd><code class="inline">{{ runtime.timeout_seconds }}</code></dd>
+    <dt>DELPHI_LLM_API_KEY</dt><dd><code class="inline">{{ 'configured (hidden)' if runtime.api_key_configured else 'not set' }}</code></dd>
+  </dl>
+</section>
+{% endif %}
+
+{% if example %}
+<section class="panel">
+  <h2>System prompt</h2>
+  <pre class="prompt">{{ example.system }}</pre>
+  <h2 style="margin-top:22px">Example request for one principle</h2>
+  <p class="muted">Built by the same code as real calls, using principle P02 and one sample evidence record. One request is sent per principle.</p>
+  <h3 class="small">Request parameters</h3>
+  <pre class="prompt">{{ example.params }}</pre>
+  <h3 class="small">User message <span class="muted">(sent as a JSON string; formatted here)</span></h3>
+  <pre class="prompt">{{ example.user }}</pre>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Configuration</h2>
+  {{ show(d.config) }}
+</section>
+
+{% if invariants %}
+<section class="panel">
+  <h2>Fixed in code</h2>
+  <p class="muted">Behavior of the <code class="inline">{{ d.implementation }}</code> engine that versions cannot change.</p>
+  <ul>{% for line in invariants %}<li>{{ line }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<details class="panel rawyaml"><summary><strong>Definition file</strong> <span class="muted small">evaluators/{{ d.id }}/{{ d.version }}.yaml</span></summary><pre class="prompt">{{ d.source }}</pre></details>
+<p class="muted small" style="margin-bottom:40px"><a href="/api/evaluators/{{ d.id }}/{{ d.version }}">View as JSON →</a></p>
+{% endblock %}

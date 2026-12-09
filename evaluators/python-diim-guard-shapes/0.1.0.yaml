@@ -1,0 +1,20 @@
+id: python-diim-guard-shapes
+version: 0.1.0
+name: Python validation guard shapes
+stage: evidence
+implementation: python-ast-guards
+order: 30
+released: 2026-10-26
+summary: >
+  Parses Python files for `if` statements that look like validation (by their condition or
+  enclosing function name) and that change control flow with `raise` or `return`. These are
+  candidates for Deterministic Inference Integrity (P02) output gates; whether they actually gate
+  model output needs confirmation.
+changes: Initial version; values extracted unchanged from the v0.1 Python constants.
+config:
+  principle: P02
+  evidence_kind: validation_branch_candidate
+  description: Guard-like conditional that changes control flow; confirm that it gates model output
+  max_records: 80
+  excerpt_chars: 200
+  check_words: [valid, verify, schema, guard, check]

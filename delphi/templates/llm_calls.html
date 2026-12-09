@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}LLM calls · {{ ticket.review_id[:8] }} · Delphi{% endblock %}
+{% macro n(v) %}{{ '{:,}'.format(v) if v is not none else '—' }}{% endmacro %}
+{% macro secs(ms) %}{{ '%.1f'|format(ms / 1000) }}s{% endmacro %}
+{% block content %}
+<a class="back" href="/reviews/{{ ticket.review_id }}">← Review {{ ticket.review_id[:8] }}</a>
+<section class="reporttop">
+  <p class="eyebrow">LLM-ASSISTED REVIEW</p>
+  <h1>Model calls <span class="shortid">{{ ticket.review_id[:8] }}</span></h1>
+  <p class="muted break">{{ ticket.repository_url }}{% if ticket.report %} · commit <code class="inline">{{ ticket.report.revision[:12] }}</code>{% endif %}</p>
+  {% if summary %}<a class="loglink" href="/llm">Compare with other runs →</a>{% endif %}
+</section>
+{% if not summary %}
+<section class="panel"><h2>No model calls recorded</h2><p class="muted">This review ran without the LLM stage, or was made before model calls were recorded.</p></section>
+{% else %}
+<div class="facts">
+  <div><span>Evaluator · model</span><strong>{{ summary.evaluator }} · {{ summary.model }}</strong></div>
+  <div><span>Calls (accepted / rejected / errors)</span><strong>{{ summary.calls }} ({{ summary.accepted }} / {{ summary.rejected }} / {{ summary.errors }})</strong></div>
+  <div><span>Changed from static finding</span><strong>{{ summary.changed_from_static }} of {{ summary.accepted }} accepted</strong></div>
+  <div><span>Model time total · median · max</span><strong>{{ secs(summary.latency_ms_total) }} · {{ secs(summary.latency_ms_median) }} · {{ secs(summary.latency_ms_max) }}</strong></div>
+  <div><span>Prompt tokens{% if summary.cached_tokens %} (cached){% endif %}</span><strong>{{ n(summary.prompt_tokens) }}{% if summary.cached_tokens %} ({{ n(summary.cached_tokens) }}){% endif %}</strong></div>
+  <div><span>Completion tokens</span><strong>{{ n(summary.completion_tokens) }}</strong></div>
+  <div><span>…of which reasoning</span><strong>{{ n(summary.reasoning_tokens) }}{% if summary.completion_tokens %} ({{ (100 * summary.reasoning_tokens / summary.completion_tokens)|round|int }}%){% endif %}</strong></div>
+  <div><span>Total tokens</span><strong>{{ n(summary.total_tokens) }}</strong></div>
+</div>
+
+<div class="tablewrap"><table class="cfgtable calltable">
+  <thead><tr><th>Principle</th><th>Outcome</th><th>Static → final</th><th>Conf.</th><th title="Evidence IDs cited / sent">Cited / sent</th><th>Prompt</th><th>Completion</th><th>Reasoning</th><th>Latency</th><th>Finish</th></tr></thead>
+  <tbody>
+  {% for c in calls %}
+  <tr>
+    <td><a href="#call-{{ c.principle_id }}">{{ c.principle_id }}</a></td>
+    <td><span class="pill outcome-{{ c.outcome }}">{{ c.outcome }}</span></td>
+    <td>{{ c.static_status|replace('_',' ') }}{% if c.final_status and c.final_status != c.static_status %} → <strong>{{ c.final_status|replace('_',' ') }}</strong>{% endif %}{% if c.downgraded %} <span class="muted small" title="Model said supported; downgraded">(downgraded)</span>{% endif %}</td>
+    <td>{{ c.confidence or '—' }}</td>
+    <td>{{ c.cited_evidence if c.cited_evidence is not none else '—' }} / {{ c.evidence_sent }}</td>
+    <td>{{ n(c.prompt_tokens) }}</td><td>{{ n(c.completion_tokens) }}</td><td>{{ n(c.reasoning_tokens) }}</td>
+    <td>{{ secs(c.latency_ms) }}</td><td>{{ c.finish_reason or '—' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<div class="sectionhead"><h2>Calls in detail</h2><span class="muted">Prompts as sent, responses as received</span></div>
+<div class="principles">
+{% for c in calls %}
+<details class="principle" id="call-{{ c.principle_id }}">
+  <summary>
+    <span class="pnum">{{ c.principle_id }}</span>
+    <span class="ptitle">Call {{ c.seq + 1 }} · {{ c.response_model or c.model }}{% if c.http_status %} · HTTP {{ c.http_status }}{% endif %}</span>
+    <span class="pill outcome-{{ c.outcome }}">{{ c.outcome }}</span>
+    <span class="chevron">⌄</span>
+  </summary>
+  <div class="pbody">
+    {% if c.error %}<p class="alert">{{ c.error }}</p>{% endif %}
+    <p class="muted small">Started {{ c.started_at[:19].replace('T', ' ') }} UTC · {{ c.latency_ms }} ms{% if c.response_id %} · response ID <code class="inline">{{ c.response_id }}</code>{% endif %}</p>
+    <h3>Request parameters</h3><pre class="prompt">{{ c.request_params|tojson(indent=2) }}</pre>
+    <h3>System prompt</h3><pre class="prompt">{{ c.system_prompt }}</pre>
+    <h3>User message <span class="muted">({{ c.evidence_sent }} evidence excerpts; formatted)</span></h3><pre class="prompt">{{ pretty(c.user_message) }}</pre>
+    {% if c.reasoning_text %}<details><summary class="small"><strong>Model reasoning</strong> <span class="muted">({{ n(c.reasoning_tokens) }} tokens)</span></summary><pre class="prompt">{{ c.reasoning_text }}</pre></details>{% endif %}
+    {% if c.answer_text is not none %}<h3>Answer</h3><pre class="prompt">{{ pretty(c.answer_text) }}</pre>{% endif %}
+    {% if c.raw_response %}<details><summary class="small"><strong>Raw HTTP response</strong></summary><pre class="prompt">{{ pretty(c.raw_response) }}</pre></details>{% endif %}
+  </div>
+</details>
+{% endfor %}
+</div>
+<p class="muted small" style="margin:20px 0 40px"><a href="/api/reviews/{{ ticket.review_id }}/llm-calls">View as JSON →</a> · Raw responses and reasoning are stored up to 100,000 characters each.</p>
+{% endif %}
+{% endblock %}

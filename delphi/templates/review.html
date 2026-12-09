@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Review · Delphi{% endblock %}
+{% block refresh %}{% if ticket.state in ('queued','running') %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="/">← Reviews</a>
+<section class="reporttop">
+  <p class="eyebrow">REPOSITORY ASSESSMENT</p>
+  <h1>Review <span class="shortid">{{ ticket.review_id[:8] }}</span></h1>
+  <p class="muted break">{{ ticket.repository_url }}</p>
+  <span class="pill state-{{ ticket.state }}">{{ ticket.state }}</span>
+  {% if ticket.report and ticket.report.rerun_of %}<a class="loglink" href="/reviews/{{ ticket.report.rerun_of }}">Re-run of {{ ticket.report.rerun_of[:8] }}</a>{% endif %}
+  {% if ticket.report and ticket.report.llm_usage %}<a class="loglink" href="/reviews/{{ ticket.review_id }}/llm">Model calls ({{ ticket.report.llm_usage.calls }}) →</a>{% endif %}
+  <a class="loglink" href="/logs?review={{ ticket.review_id }}">View logs for this review →</a>
+</section>
+{% if ticket.state in ('queued', 'running') %}
+<section class="panel"><h2>Review in progress</h2><p class="muted">Delphi is cloning the repository, collecting source-grounded indicators, and applying the current doctrine. This page refreshes automatically.</p></section>
+{% elif ticket.state in ('failed','interrupted') %}
+<section class="panel"><h2>Review not completed</h2><p>{{ ticket.error or 'Execution was interrupted during a restart. Resubmit from the home page.' }}</p></section>
+{% elif ticket.report %}
+{% set report = ticket.report %}
+<div class="facts">
+  <div><span>Revision</span><strong title="{{ report.revision }}">{{ report.revision[:12] }}</strong></div>
+  <div><span>Doctrine</span><strong>{{ report.doctrine_id }} v{{ report.doctrine_version }}</strong></div>
+  <div><span>Files scanned</span><strong>{{ report.file_count }}</strong></div>
+  <div><span>Review mode</span><strong>{{ report.review_mode }}</strong></div>
+</div>
+{% if report.truncation_warning %}<p class="alert">{{ report.truncation_warning }}</p>{% endif %}
+{% if report.review_mode.startswith('static-only (') or 'fell back' in report.review_mode %}<p class="alert">Some or all model calls failed, so those principles show static findings only. <a href="/logs?review={{ ticket.review_id }}&level=WARNING">See the errors in the logs</a>.</p>{% endif %}
+<section class="sectionhead"><h2>Principle findings</h2><span class="muted">{{ report.assessments|length }} principles</span></section>
+<div class="principles">
+{% for assessment in report.assessments %}
+<details class="principle" {% if loop.index == 1 %}open{% endif %}>
+  <summary>
+    <span class="pnum">{{ assessment.principle_id }}</span>
+    <span class="ptitle">{{ assessment.title }}</span>
+    <span class="pill">{{ assessment.status | replace('_',' ') }}</span>
+    <span class="chevron">⌄</span>
+  </summary>
+  <div class="pbody">
+    <p>{{ assessment.rationale }}</p>
+    <p class="muted small">Confidence: {{ assessment.confidence }} · Evaluator: {{ assessment.evaluator }}</p>
+    {% if assessment.recommendations %}<h3>What to review</h3><ul>{% for r in assessment.recommendations %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+    {% if assessment.evidence_ids %}
+      <h3>Source evidence candidates</h3>
+      {% for eid in assessment.evidence_ids %}
+      {% set ev = evidence_by_id.get(eid) %}
+      {% if ev %}<div class="evidence"><div class="path">{{ ev.path }}:{{ ev.line_start }} <span>· {{ ev.kind }}</span></div><code>{{ ev.excerpt }}</code></div>{% endif %}
+      {% endfor %}
+    {% else %}<p class="muted small">No directly matching source evidence discovered.</p>{% endif %}
+  </div>
+</details>
+{% endfor %}
+</div>
+<section class="panel">
+  <h2>Evaluators used</h2>
+  {% if used %}
+  <div class="tablewrap"><table class="cfgtable">
+    <thead><tr><th>Evaluator</th><th>Stage</th><th>Version</th><th>SHA-256</th><th></th></tr></thead>
+    <tbody>{% for u in used %}<tr>
+      <td>{% if u.available %}<a href="/evaluators/{{ u.ref.id }}?version={{ u.ref.version }}">{{ u.ref.id }}</a>{% else %}{{ u.ref.id }}{% endif %}</td>
+      <td>{{ u.ref.stage }}</td><td>v{{ u.ref.version }}</td>
+      <td><code class="inline" title="{{ u.ref.digest }}">{{ u.ref.digest[:12] }}</code></td>
+      <td>{% if not u.available %}<span class="pill state-failed">no longer available</span>{% elif u.changed %}<span class="pill state-running">edited since this review</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if report.llm_model %}<p class="muted small">Model: <code class="inline">{{ report.llm_model }}</code>{% if report.llm_usage %} · {{ '{:,}'.format(report.llm_usage.total_tokens) }} tokens · {{ '%.0f'|format(report.llm_usage.latency_ms_total / 1000) }}s model time · <a class="small" href="/reviews/{{ ticket.review_id }}/llm">prompts and responses →</a>{% endif %}</p>{% endif %}
+  {% else %}
+  <p class="muted">Recorded before evaluator definitions were versioned: {% for k, v in report.evaluator_versions.items() %}<code class="inline">{{ k }}/{{ v }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. Re-running uses the matching versions where they exist.</p>
+  {% endif %}
+  {% if used|selectattr('changed')|list or used|rejectattr('available')|list %}<p class="alert">At least one definition has changed or been removed since this review ran, so a re-run with the same version numbers will not reproduce it exactly.</p>{% endif %}
+</section>
+<section class="panel">
+  <h2>Re-run this review</h2>
+  <p class="muted">Starts a new review of <code class="inline">{{ report.revision[:12] }}</code> (same commit) with the evaluator versions below. This review is kept unchanged for comparison.</p>
+  <form method="post" action="/reviews/{{ ticket.review_id }}/rerun">
+    {% with selected = ran_versions, explicit = true %}{% include "_versions.html" %}{% endwith %}
+    <button type="submit">Re-run review <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+<section class="panel limits"><h2>Assessment limitations</h2><ul>{% for message in report.limitations %}<li>{{ message }}</li>{% endfor %}</ul><a href="/api/reviews/{{ ticket.review_id }}">View machine-readable review JSON →</a></section>
+{% endif %}
+{% endblock %}
